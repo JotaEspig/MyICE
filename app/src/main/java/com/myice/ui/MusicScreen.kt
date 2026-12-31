@@ -104,11 +104,8 @@ private fun Details(n: NowPlaying, modifier: Modifier) {
 private fun EmbeddedMusic(np: NowPlaying?) {
     val p = LocalIce.current
     val repo = MyIceApp.instance.apps
-    val all by repo.apps.collectAsState()
-    // Player atual, senão o último usado, senão o Spotify/primeiro instalado.
-    val pkg = np?.pkg ?: MediaState.lastPkg
-        ?: all.firstOrNull { it.pkg == "com.spotify.music" }?.pkg
-        ?: repo.installedMediaApps().firstOrNull()?.pkg
+    // Sempre o player escolhido em Ajustes (Spotify ou YouTube Music).
+    val pkg: String? = LocalSettings.current.musicApp.pkg
     IceCard(Modifier.fillMaxSize()) {
         if (pkg == null) {
             EmptyPlayer(Modifier.fillMaxSize())

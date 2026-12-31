@@ -252,7 +252,7 @@ fun PlayerCard(modifier: Modifier, go: (Screen) -> Unit) {
     IceCard(modifier, onClick = { go(Screen.MUSIC) }, background = brush) {
         val n = np
         if (n == null) {
-            EmptyPlayer(Modifier.fillMaxSize())
+            EmptyPlayer(Modifier.fillMaxSize(), onOpen = { go(Screen.MUSIC) })
             return@IceCard
         }
         Column(Modifier.fillMaxSize().padding(3f.u())) {
@@ -280,14 +280,16 @@ fun PlayerCard(modifier: Modifier, go: (Screen) -> Unit) {
     }
 }
 
+/**
+ * Nada tocando. [onOpen] leva para a aba Música do MyICE (onde o player fica embutido);
+ * sem ele, o botão abre o player escolhido em Ajustes fora do MyICE.
+ */
 @Composable
-fun EmptyPlayer(modifier: Modifier) {
+fun EmptyPlayer(modifier: Modifier, onOpen: (() -> Unit)? = null) {
     val p = LocalIce.current
     val ctx = LocalContext.current
     val connected by MediaState.listenerConnected.collectAsState()
-    val apps = MyIceApp.instance.apps
-    val allApps by apps.apps.collectAsState()
-    val media = remember(allApps) { apps.installedMediaApps().take(2) }
+    val music = LocalSettings.current.musicApp
     Column(
         modifier.padding(3f.u()),
         verticalArrangement = Arrangement.spacedBy(1.6f.u(), Alignment.CenterVertically),
@@ -298,9 +300,10 @@ fun EmptyPlayer(modifier: Modifier) {
             if (connected) "Nada tocando" else "Libere o acesso a notificações em Ajustes para controlar a música",
             fontSize = 3.2f.us(), color = p.mut, maxLines = 2, overflow = TextOverflow.Ellipsis,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(1.6f.u())) {
-            media.forEach { a -> Pill("Abrir ${a.label}", onClick = { Launcher.openApp(ctx, a.pkg) }) }
-        }
+        Pill(
+            "Abrir ${music.label}", icon = Icons.Filled.MusicNote, bg = p.acc, fg = p.accFg,
+            onClick = { onOpen?.invoke() ?: Launcher.openApp(ctx, music.pkg) },
+        )
     }
 }
 
@@ -340,7 +343,6 @@ fun ClockWeatherCard(modifier: Modifier) {
 private fun Shortcuts(vertical: Boolean, go: (Screen) -> Unit, modifier: Modifier) {
     val ctx = LocalContext.current
     val items: List<Triple<ImageVector, String, () -> Unit>> = listOf(
-        Triple(Icons.Filled.Phone, "Telefone") { Launcher.dialer(ctx) },
         Triple(Icons.Filled.Mic, "Voz") { Launcher.voice(ctx) },
         Triple(Icons.Filled.Apps, "Apps") { go(Screen.APPS) },
     )

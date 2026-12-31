@@ -118,13 +118,14 @@ fun EmbeddedApp(
 @Composable
 private fun ShizukuSetup(st: EmbedClient.Status, key: String, modifier: Modifier) {
     val isMusic = key == EmbedClient.MUSIC
+    val what = if (isMusic) "Player" else "Waze"
     val p = LocalIce.current
     val ctx = LocalContext.current
     val app = MyIceApp.instance
     val scope = rememberCoroutineScope()
     val err by EmbedClient.lastError.collectAsState()
     val (title, body) = when (st) {
-        EmbedClient.Status.NOT_INSTALLED -> (if (isMusic) "Spotify aqui dentro" else "Waze aqui dentro") to "Instale o app Shizuku (Play Store). Ele dá ao MyICE permissão para mostrar o app neste quadro."
+        EmbedClient.Status.NOT_INSTALLED -> "$what aqui dentro" to "Instale o app Shizuku (Play Store). Ele dá ao MyICE permissão para mostrar o app neste quadro."
         EmbedClient.Status.NOT_RUNNING -> "Inicie o Shizuku" to "Abra o Shizuku e toque em Iniciar (por Depuração sem fio). Precisa refazer depois de reiniciar o celular."
         EmbedClient.Status.NO_PERMISSION -> "Permita o MyICE no Shizuku" to "Toque em Permitir e confirme no aviso do Shizuku."
         EmbedClient.Status.CONNECTING -> "Conectando…" to "Preparando o quadro."
@@ -135,7 +136,7 @@ private fun ShizukuSetup(st: EmbedClient.Status, key: String, modifier: Modifier
         modifier.widthIn(max = 90f.u()).clip(RoundedCornerShape(3f.u())).background(p.s2).padding(3f.u()),
         verticalArrangement = Arrangement.spacedBy(1.6f.u()),
     ) {
-        Eyebrow(if (isMusic) "Player embutido" else "Waze embutido", dot = p.acc)
+        Eyebrow("$what embutido", dot = p.acc)
         Text(title, fontSize = 4.4f.us(), fontWeight = FontWeight.SemiBold)
         Text(body, fontSize = 3f.us(), color = p.mut)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(1.6f.u())) {

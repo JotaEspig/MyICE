@@ -60,6 +60,8 @@ import com.myice.AppExit
 import com.myice.Launcher
 import com.myice.data.AppSettings
 import com.myice.data.LayoutId
+import com.myice.data.MusicApp
+import com.myice.ui.theme.LocalSettings
 import com.myice.ui.theme.DisplayFont
 import com.myice.ui.theme.LocalIce
 import com.myice.ui.theme.LocalLand
@@ -175,14 +177,18 @@ fun StatusBar(modifier: Modifier) {
 
 private data class DockItem(val screen: Screen?, val icon: ImageVector, val label: String, val tile: Color?)
 
-private val DOCK_ITEMS = listOf(
-    DockItem(Screen.HOME, Icons.Filled.Home, "Início", null),
-    DockItem(Screen.NAV, Icons.Filled.Navigation, "Navegar", Color(0xFF20B5E8)),
-    DockItem(Screen.MUSIC, Icons.Filled.MusicNote, "Música", Color(0xFF1DB954)),
-    DockItem(null, Icons.Filled.Phone, "Telefone", Color(0xFF27AE60)),
-    DockItem(Screen.APPS, Icons.Filled.Apps, "Apps", null),
-    DockItem(Screen.SETTINGS, Icons.Filled.Settings, "Ajustes", null),
-)
+/** Itens do dock (a cor da Música segue o player escolhido em Ajustes). */
+@Composable
+private fun dockItems(): List<DockItem> {
+    val s = LocalSettings.current
+    return listOf(
+        DockItem(Screen.HOME, Icons.Filled.Home, "Início", null),
+        DockItem(Screen.NAV, Icons.Filled.Navigation, "Navegar", Color(0xFF20B5E8)),
+        DockItem(Screen.MUSIC, Icons.Filled.MusicNote, "Música", if (s.musicApp == MusicApp.YTMUSIC) Color(0xFFE5243B) else Color(0xFF1DB954)),
+        DockItem(Screen.APPS, Icons.Filled.Apps, "Apps", null),
+        DockItem(Screen.SETTINGS, Icons.Filled.Settings, "Ajustes", null),
+    )
+}
 
 @Composable
 private fun Dock(vertical: Boolean, screen: Screen, go: (Screen) -> Unit, modifier: Modifier) {
@@ -190,8 +196,9 @@ private fun Dock(vertical: Boolean, screen: Screen, go: (Screen) -> Unit, modifi
     val l = LocalLayout.current
     val ctx = LocalContext.current
     val bg = if (l == LayoutId.C) Color.Transparent else p.s1
-    val onItem: (DockItem) -> Unit = { it.screen?.let(go) ?: Launcher.dialer(ctx) }
+    val onItem: (DockItem) -> Unit = { it.screen?.let(go) }
     val line = p.line
+    val items = dockItems()
     val m = modifier.background(bg).drawBehind {
         if (l == LayoutId.C) return@drawBehind
         if (vertical) drawLine(line, Offset(size.width, 0f), Offset(size.width, size.height), 1.dp.toPx())
@@ -201,7 +208,7 @@ private fun Dock(vertical: Boolean, screen: Screen, go: (Screen) -> Unit, modifi
         BoxWithConstraints(m) {
             // Cabe tudo na altura disponível (ex.: metade da tela em tela dividida deitada).
             val showClock = l == LayoutId.A && maxHeight > 60f.u() * 2
-            val slots = DOCK_ITEMS.size + 2.2f + (if (showClock) 1f else 0f)
+            val slots = items.size + 2.2f + (if (showClock) 1f else 0f)
             val gap = 1.2f.u()
             val fit = (maxHeight - 4f.u() - gap * slots) / slots
             val item = if (fit < 11f.u()) fit else 11f.u()
@@ -212,7 +219,7 @@ private fun Dock(vertical: Boolean, screen: Screen, go: (Screen) -> Unit, modifi
                     verticalArrangement = Arrangement.spacedBy(gap),
                 ) {
                     if (showClock) DockClock()
-                    DOCK_ITEMS.forEach { DockButton(it, it.screen == screen) { onItem(it) } }
+                    items.forEach { DockButton(it, it.screen == screen) { onItem(it) } }
                     Spacer(Modifier.weight(1f))
                     MicButton()
                     ExitButton()
@@ -225,7 +232,7 @@ private fun Dock(vertical: Boolean, screen: Screen, go: (Screen) -> Unit, modifi
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceEvenly,
         ) {
-            DOCK_ITEMS.forEach { DockButton(it, it.screen == screen) { onItem(it) } }
+            items.forEach { DockButton(it, it.screen == screen) { onItem(it) } }
             MicButton()
         }
     }

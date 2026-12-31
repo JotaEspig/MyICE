@@ -29,6 +29,11 @@ enum class NavApp(val label: String, val pkg: String) {
     GMAPS("Google Maps", "com.google.android.apps.maps"),
 }
 
+enum class MusicApp(val label: String, val pkg: String) {
+    SPOTIFY("Spotify", "com.spotify.music"),
+    YTMUSIC("YouTube Music", "com.google.android.apps.youtube.music"),
+}
+
 data class AppSettings(
     val layout: LayoutId = LayoutId.A,
     val palette: PaletteId = PaletteId.GRAFITE,
@@ -39,6 +44,7 @@ data class AppSettings(
     val carBtAddress: String = "",
     val carBtName: String = "",
     val navApp: NavApp = NavApp.WAZE,
+    val musicApp: MusicApp = MusicApp.SPOTIFY,
     /** Mostrar o Waze/Maps de verdade dentro do MyICE (tela virtual via Shizuku). */
     val embedNav: Boolean = true,
     /** Mostrar o player (Spotify...) de verdade na tela Música. */
@@ -65,6 +71,7 @@ class SettingsRepo(private val ctx: Context, scope: CoroutineScope) {
         val carBtAddress = stringPreferencesKey("carBtAddress")
         val carBtName = stringPreferencesKey("carBtName")
         val navApp = stringPreferencesKey("navApp")
+        val musicApp = stringPreferencesKey("musicApp")
         val embedNav = booleanPreferencesKey("embedNav")
         val embedMusic = booleanPreferencesKey("embedMusic")
         val homeAddress = stringPreferencesKey("homeAddress")
@@ -82,6 +89,7 @@ class SettingsRepo(private val ctx: Context, scope: CoroutineScope) {
         carBtAddress = p[K.carBtAddress] ?: "",
         carBtName = p[K.carBtName] ?: "",
         navApp = enumOr(p[K.navApp], NavApp.WAZE),
+        musicApp = enumOr(p[K.musicApp], MusicApp.SPOTIFY),
         embedNav = p[K.embedNav] ?: true,
         embedMusic = p[K.embedMusic] ?: true,
         homeAddress = p[K.homeAddress] ?: "",
@@ -99,6 +107,7 @@ class SettingsRepo(private val ctx: Context, scope: CoroutineScope) {
         p[K.carBtAddress] = s.carBtAddress
         p[K.carBtName] = s.carBtName
         p[K.navApp] = s.navApp.name
+        p[K.musicApp] = s.musicApp.name
         p[K.embedNav] = s.embedNav
         p[K.embedMusic] = s.embedMusic
         p[K.homeAddress] = s.homeAddress

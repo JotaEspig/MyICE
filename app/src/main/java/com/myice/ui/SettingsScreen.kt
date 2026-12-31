@@ -49,6 +49,7 @@ import com.myice.MyIceApp
 import com.myice.data.AppSettings
 import com.myice.data.LayoutId
 import com.myice.data.NavApp
+import com.myice.data.MusicApp
 import com.myice.data.PaletteId
 import com.myice.data.ThemeMode
 import com.myice.service.ForegroundTracker
@@ -102,7 +103,9 @@ fun SettingsScreen() {
             }
 
             item { Header("Navegação") }
-            item { Labeled("App de navegação") { Chips(NavApp.entries, s.navApp, { it.label }) { v -> set { it.copy(navApp = v) } } } }
+            item { Header("Apps dentro do MyICE") }
+            item { Labeled("Navegação") { Chips(NavApp.entries, s.navApp, { it.label }) { v -> set { it.copy(navApp = v) } } } }
+            item { Labeled("Música") { Chips(MusicApp.entries, s.musicApp, { it.label }) { v -> set { it.copy(musicApp = v) } } } }
             item {
                 Toggle(
                     "Waze dentro do MyICE",
