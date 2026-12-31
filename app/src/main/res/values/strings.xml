@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">MyICE</string>
+    <string name="a11y_label">MyICE · tela dividida</string>
+    <string name="a11y_desc">Permite ao MyICE colocar o Waze/Google Maps lado a lado com o painel (tela dividida) e saber qual app está na frente para o dock flutuante. O MyICE não lê o conteúdo das telas.</string>
+</resources>

@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MyICE Protótipos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@400;500;600;700&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0}
+
+/* Showroom escuro fixo (página) + telas com tokens próprios por tema/modo */
+:root{
+  --pg:#0e1013; --pg2:#171a1f; --pg3:#22262d; --pgline:#ffffff17; --pgfg:#e9ecf1; --pgmut:#8e95a1; --pgacc:#6aa8ff;
+  --disp:"Saira","Arial Narrow",system-ui,sans-serif; --body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:dark;
+}
+html,body{background:var(--pg);color:var(--pgfg)}
+body{font-family:var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 48px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+header h1{font-family:var(--disp);font-weight:600;font-size:2rem;letter-spacing:.02em;margin:0}
+header p{margin:.35rem 0 0;color:var(--pgmut);max-width:68ch;line-height:1.5}
+.controls{display:flex;flex-wrap:wrap;gap:14px 26px;align-items:flex-end;background:var(--pg2);border:1px solid var(--pgline);border-radius:14px;padding:14px 16px}
+.ctl{display:flex;flex-direction:column;gap:7px}
+.ctl>span{font-size:.72rem;text-transform:uppercase;letter-spacing:.09em;color:var(--pgmut)}
+.seg{display:flex;flex-wrap:wrap;gap:4px;background:var(--pg);border-radius:10px;padding:4px}
+.seg button{all:unset;cursor:pointer;padding:7px 12px;border-radius:7px;font-size:.88rem;color:var(--pgmut);white-space:nowrap}
+.seg button:hover{color:var(--pgfg)}
+.seg button[aria-pressed="true"]{background:var(--pg3);color:var(--pgfg);box-shadow:inset 0 0 0 1px var(--pgline)}
+.seg button:focus-visible,.sw:focus-visible,.screen button:focus-visible{outline:2px solid var(--pgacc);outline-offset:2px}
+.sws{display:flex;gap:8px;padding:4px 0}
+.sw{all:unset;cursor:pointer;width:30px;height:30px;border-radius:50%;box-shadow:inset 0 0 0 2px #ffffff22;position:relative}
+.sw[aria-pressed="true"]{box-shadow:0 0 0 2px var(--pg2),0 0 0 4px var(--pgfg)}
+.swname{font-size:.88rem;color:var(--pgfg);align-self:center;margin-left:4px;min-width:5.5em}
+.desc{color:var(--pgmut);font-size:.92rem;line-height:1.5;margin:0;max-width:80ch}
+.desc b{color:var(--pgfg);font-weight:600}
+.stage{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start;justify-content:center}
+figure{margin:0;display:flex;flex-direction:column;gap:10px;min-width:0}
+figcaption{font-size:.78rem;color:var(--pgmut);letter-spacing:.06em;text-transform:uppercase;display:flex;justify-content:space-between}
+.f-land{width:min(100%,760px)}
+.f-port{width:min(100%,300px)}
+.device{background:#050506;border-radius:22px;padding:10px;box-shadow:0 0 0 1px #ffffff12,0 30px 60px -30px #000}
+.f-port .device{border-radius:30px;padding:9px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.note{background:var(--pg2);border:1px solid var(--pgline);border-radius:14px;padding:16px 18px;min-width:0}
+.note h3{font-family:var(--disp);font-weight:600;font-size:1.05rem;margin:0 0 8px;letter-spacing:.02em}
+.note ul{margin:0;padding-left:1.1em;color:var(--pgmut);line-height:1.55;font-size:.9rem}
+.note li b{color:var(--pgfg);font-weight:600}
+.tag{display:inline-block;font-size:.7rem;padding:2px 7px;border-radius:99px;margin-left:4px;vertical-align:1px}
+.t-ok{background:#1f7a4a33;color:#6fe0a2}.t-mid{background:#b5850033;color:#ffcf5c}.t-no{background:#b0303033;color:#ff8f8f}
+
+/* ================= TELA DO CARRO ================= */
+.screen{
+  --bgimg:none;
+  --tr-slow:#f2b400; --tr-jam:#ee3d3d;
+  position:relative;width:100%;overflow:hidden;container-type:size;
+  background:var(--bg);background-image:var(--bgimg);color:var(--fg);
+  font-family:var(--body);font-size:2.5cqmin;line-height:1.2;
+  display:grid;border-radius:13px;user-select:none;
+}
+.f-port .screen{border-radius:22px}
+.land{aspect-ratio:16/9}.port{aspect-ratio:9/16}
+.screen svg{display:block}
+.screen button{all:unset;cursor:pointer;box-sizing:border-box}
+
+/* --- paletas --- */
+[data-pal=grafite][data-mode=dark]{--bg:#0a0b0d;--s1:#16181c;--s2:#22252b;--line:#ffffff12;--fg:#f3f4f6;--mut:#8d939e;--acc:#3b8cff;--accfg:#fff;--land:#15171b;--road:#2b2f37;--road2:#1f2228;--park:#14231a;--water:#0f1c2b;--route:#3b8cff}
+[data-pal=grafite][data-mode=light]{--bg:#e4e7ec;--s1:#fff;--s2:#f0f2f5;--line:#0000000f;--fg:#121418;--mut:#5b616c;--acc:#1a66e0;--accfg:#fff;--land:#eceef1;--road:#fff;--road2:#f6f7f9;--park:#d3e8d6;--water:#c8dcf2;--route:#1a66e0}
+[data-pal=oceano][data-mode=dark]{--bg:#082150;--bgimg:linear-gradient(135deg,#061a3d,#0c3c84);--s1:#ffffff12;--s2:#ffffff21;--line:#9cc4ff30;--fg:#eef5ff;--mut:#9db6dc;--acc:#5cc8ff;--accfg:#04213f;--land:#0a2a5c;--road:#2c5ca3;--road2:#1c4685;--park:#0f3a5a;--water:#061f45;--route:#5cc8ff}
+[data-pal=oceano][data-mode=light]{--bg:#d6e5fa;--bgimg:linear-gradient(135deg,#e3edfc,#c4dbfa);--s1:#ffffffc4;--s2:#fff;--line:#1559c922;--fg:#0b2550;--mut:#4a648d;--acc:#1559c9;--accfg:#fff;--land:#e8f0fb;--road:#fff;--road2:#f4f8fe;--park:#d4ecdf;--water:#bcd6f5;--route:#1559c9}
+[data-pal=ambar][data-mode=dark]{--bg:#110f12;--s1:#1d191c;--s2:#2a2428;--line:#ffb36b1c;--fg:#f7efe6;--mut:#a8998b;--acc:#ff9a2e;--accfg:#1c1004;--land:#2a2118;--road:#5a4126;--road2:#3c2e1f;--park:#263020;--water:#1a2430;--route:#ffb347}
+[data-pal=ambar][data-mode=light]{--bg:#f1eae2;--s1:#fffaf4;--s2:#fff;--line:#a0560016;--fg:#24180c;--mut:#7a6550;--acc:#c96400;--accfg:#fff;--land:#f6ead8;--road:#fff;--road2:#fbf3e8;--park:#dfe8c9;--water:#cfe0ea;--route:#d66a00}
+[data-pal=pista][data-mode=dark]{--bg:#0c0c0e;--s1:#18171a;--s2:#242226;--line:#ff3b4e1c;--fg:#f5f3f4;--mut:#98939a;--acc:#ff3b4e;--accfg:#fff;--land:#161519;--road:#2e2b31;--road2:#222025;--park:#18201a;--water:#121a24;--route:#ff3b4e}
+[data-pal=pista][data-mode=light]{--bg:#ebebee;--s1:#fff;--s2:#f6f5f7;--line:#0000000f;--fg:#161418;--mut:#615b66;--acc:#e0182f;--accfg:#fff;--land:#f0eff2;--road:#fff;--road2:#f8f7f9;--park:#dcebdc;--water:#d3e2f1;--route:#e0182f}
+
+/* --- estrutura por layout --- */
+.L-a{--r:2.4cqmin}.L-b{--r:1.6cqmin}.L-c{--r:3.6cqmin}
+.L-a.land{grid-template:"dock main" 1fr / 12cqmin 1fr}
+.L-a.port{grid-template:"top" 7cqmin "main" 1fr "dock" 15cqmin / 1fr}
+.L-b.land{grid-template:"top" 7cqmin "main" 1fr "dock" 11.5cqmin / 1fr}
+.L-b.port{grid-template:"top" 8cqmin "main" 1fr "dock" 15cqmin / 1fr}
+.L-c.land{grid-template:"dock top" 7cqmin "dock main" 1fr / 10cqmin 1fr}
+.L-c.port{grid-template:"top" 8cqmin "main" 1fr "dock" 14cqmin / 1fr}
+.L-a.land .status{display:none}
+
+.status{grid-area:top;display:flex;align-items:center;justify-content:space-between;padding:0 3cqmin;color:var(--mut);font-size:2.4cqmin;gap:2cqmin}
+.status .clk{font-family:var(--disp);font-weight:600;color:var(--fg);font-size:3cqmin;font-variant-numeric:tabular-nums}
+.status .ind{display:flex;gap:1.6cqmin;align-items:center}
+.status svg{width:2.8cqmin;height:2.8cqmin}
+.main{grid-area:main;min-width:0;min-height:0;padding:2cqmin;display:grid;gap:2cqmin}
+.L-a.land .main{padding-left:1cqmin}
+
+/* --- dock --- */
+.dock{grid-area:dock;display:flex;align-items:center;justify-content:space-around;gap:1.4cqmin;padding:1.4cqmin 2cqmin;min-width:0;min-height:0}
+.land.L-a .dock,.land.L-c .dock{flex-direction:column;justify-content:flex-start;padding:2.4cqmin 0}
+.L-a .dock{background:var(--s1);border-right:1px solid var(--line)}
+.L-a.port .dock{border-right:0;border-top:1px solid var(--line)}
+.L-b .dock{background:var(--s1);border-top:1px solid var(--line)}
+.L-c .dock{background:transparent}
+.di{display:flex;flex-direction:column;align-items:center;gap:.7cqmin;color:var(--mut);position:relative}
+.di .ic{display:grid;place-items:center;width:7.6cqmin;height:7.6cqmin;border-radius:1.8cqmin}
+.di .ic svg{width:4.2cqmin;height:4.2cqmin}
+.di .lb{font-size:2cqmin;font-weight:600;letter-spacing:.02em}
+.di.on{color:var(--fg)}
+.L-a .di .lb,.L-c .di .lb{display:none}
+.L-a .di.tile .ic{background:var(--c);color:#fff}
+.L-a .di.tile .ic svg{width:4.4cqmin;height:4.4cqmin}
+.L-a .di.on::before{content:"";position:absolute;background:var(--acc);border-radius:9px}
+.L-a.land .di.on::before{left:-2.2cqmin;top:1.5cqmin;bottom:1.5cqmin;width:.6cqmin}
+.L-a.port .di.on::before{top:-1.5cqmin;left:1.6cqmin;right:1.6cqmin;height:.6cqmin}
+.L-b .di{flex-direction:row;gap:1.2cqmin;padding:1.2cqmin 2cqmin;border-radius:var(--r)}
+.L-b.port .di{flex-direction:column;padding:1cqmin}
+.L-b .di .ic{width:auto;height:auto}
+.L-b .di.on{background:var(--s2);box-shadow:inset 0 -.5cqmin 0 var(--acc)}
+.L-c .di .ic{width:7cqmin;height:7cqmin;border-radius:50%}
+.L-c .di.on .ic{background:var(--acc);color:var(--accfg)}
+.dclk{font-family:var(--disp);font-weight:600;font-size:3.4cqmin;font-variant-numeric:tabular-nums;color:var(--fg);margin-bottom:.4cqmin}
+.dsig{font-size:1.8cqmin;color:var(--mut);margin-bottom:1cqmin}
+.dsp{flex:1}
+.port .dsp,.L-b .dsp{display:none}
+.di.mic .ic{background:var(--acc);color:var(--accfg);border-radius:50%}
+.L-b .di.mic .ic{padding:1.2cqmin}
+
+/* --- cartões --- */
+.card{background:var(--s1);border:1px solid var(--line);border-radius:var(--r);min-width:0;min-height:0;overflow:hidden;position:relative}
+.L-b .card{backdrop-filter:blur(6px)}
+.eyebrow{font-size:1.9cqmin;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);font-weight:600;display:flex;align-items:center;gap:1cqmin}
+.eyebrow i{width:1.3cqmin;height:1.3cqmin;border-radius:50%;background:var(--c,var(--acc));display:inline-block}
+
+/* mapa */
+.map{grid-area:map}
+.map svg.mp{position:absolute;inset:0;width:100%;height:100%}
+.m-land{fill:var(--land)}.m-park{fill:var(--park)}.m-water{fill:var(--water)}
+.m-r1{stroke:var(--road);fill:none;stroke-width:13;stroke-linecap:round}
+.m-r2{stroke:var(--road2);fill:none;stroke-width:6;stroke-linecap:round}
+.m-rt{stroke:var(--route);fill:none;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+.m-slow{stroke:var(--tr-slow);fill:none;stroke-width:7;stroke-linecap:round}
+.m-jam{stroke:var(--tr-jam);fill:none;stroke-width:7;stroke-linecap:round}
+.m-car{fill:var(--acc);stroke:var(--s2);stroke-width:2.5}
+.m-dest{fill:var(--tr-jam)}
+.turn{position:absolute;top:1.6cqmin;left:1.6cqmin;display:flex;align-items:center;gap:1.6cqmin;background:var(--acc);color:var(--accfg);border-radius:calc(var(--r) * .8);padding:1.4cqmin 2.2cqmin 1.4cqmin 1.6cqmin;box-shadow:0 1cqmin 3cqmin #0005}
+.turn svg{width:5.4cqmin;height:5.4cqmin}
+.turn b{font-family:var(--disp);font-size:4.4cqmin;font-weight:700;display:block;line-height:1}
+.turn span{font-size:2.2cqmin;font-weight:600;opacity:.9}
+.mapfoot{position:absolute;left:1.6cqmin;bottom:1.6cqmin;right:1.6cqmin;display:flex;justify-content:space-between;align-items:center;gap:1cqmin;font-size:2.1cqmin}
+.pill{background:var(--s2);color:var(--fg);border:1px solid var(--line);border-radius:99px;padding:.9cqmin 1.8cqmin;display:inline-flex;gap:.9cqmin;align-items:center;white-space:nowrap;font-weight:600}
+.pill svg{width:2.4cqmin;height:2.4cqmin}
+.pill.alert{background:var(--tr-slow);color:#1d1600;border-color:transparent}
+
+/* player */
+.player{grid-area:player;padding:2.2cqmin;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto 1fr auto;column-gap:2.2cqmin;row-gap:1.2cqmin;align-items:center}
+.cover{grid-row:1 / 3;width:15cqmin;aspect-ratio:1;max-width:100%;border-radius:calc(var(--r) * .7);background:conic-gradient(from 210deg at 30% 70%,#ff6a3d,#ffb347,#7a3cff,#ff3d8b,#ff6a3d);position:relative;overflow:hidden}
+.cover::after{content:"";position:absolute;inset:22%;border-radius:50%;border:.5cqmin solid #ffffff55}
+.pinfo{min-width:0;align-self:end}
+.ptitle{font-family:var(--disp);font-weight:600;font-size:3.6cqmin;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.partist{color:var(--mut);font-size:2.4cqmin;margin-top:.4cqmin;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pctl{display:flex;align-items:center;gap:3cqmin;align-self:start}
+.pctl button{display:grid;place-items:center;width:7cqmin;height:7cqmin;border-radius:50%;color:var(--fg)}
+.pctl button svg{width:4cqmin;height:4cqmin}
+.pctl .play{background:var(--acc);color:var(--accfg);width:8.6cqmin;height:8.6cqmin}
+.prog{grid-column:1 / -1;display:flex;align-items:center;gap:1.4cqmin;font-size:1.9cqmin;color:var(--mut);font-variant-numeric:tabular-nums}
+.bar{flex:1;height:.8cqmin;border-radius:9px;background:var(--s2);overflow:hidden}
+.bar i{display:block;height:100%;width:38%;background:var(--acc);border-radius:9px}
+.L-c .player{background:linear-gradient(160deg,color-mix(in srgb,#7a3cff 30%,var(--s1)),var(--s1) 70%)}
+
+/* relógio/clima */
+.wx{grid-area:wx;padding:2.2cqmin 2.6cqmin;display:flex;justify-content:space-between;align-items:center;gap:2cqmin}
+.wx .big{font-family:var(--disp);font-weight:600;font-size:9cqmin;line-height:.95;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.wx .date{color:var(--mut);font-size:2.4cqmin;margin-top:.6cqmin;text-transform:capitalize}
+.wx .w{display:flex;align-items:center;gap:1.4cqmin;text-align:right}
+.wx .w svg{width:7cqmin;height:7cqmin;color:var(--tr-slow)}
+.wx .temp{font-family:var(--disp);font-size:5.4cqmin;font-weight:600;line-height:1}
+.wx .cond{color:var(--mut);font-size:2.1cqmin}
+.port .wx .big{font-size:8cqmin}
+
+/* atalhos grandes */
+.short{grid-area:short;display:flex;flex-direction:column;justify-content:space-around;align-items:center;gap:1.4cqmin;padding:1cqmin}
+.L-a .short,.L-c .short{display:none}
+.short button{display:flex;flex-direction:column;align-items:center;gap:.9cqmin;font-size:2.1cqmin;font-weight:600}
+.short .o{display:grid;place-items:center;width:9.5cqmin;height:9.5cqmin;border-radius:50%;border:.35cqmin solid var(--acc);color:var(--acc);background:var(--s1)}
+.short .o svg{width:4.4cqmin;height:4.4cqmin}
+.port .short{flex-direction:row;padding:0}
+.port .short .o{width:12cqmin;height:12cqmin}
+
+/* grades da tela inicial */
+.L-a.land .home{grid-template:"map player" 1.2fr "map wx" 1fr / 1.45fr 1fr}
+.L-a.port .home,.L-c.port .home{grid-template:"map" 1.45fr "player" 1fr "wx" .62fr / 1fr}
+.L-b.land .home{grid-template:"map player short" 1.15fr "map wx short" 1fr / 1.3fr 1fr .38fr}
+.L-b.port .home{grid-template:"map map" 1.45fr "player player" 1fr "wx wx" .6fr "short short" .55fr / 1fr 1fr}
+.L-c.land .home{grid-template:"wx map" .82fr "player map" 1.18fr / 1fr 1.1fr}
+.home .turn{transform-origin:top left;transform:scale(.82)}
+.dots{position:absolute;bottom:1.4cqmin;left:50%;transform:translateX(-50%);display:none;gap:1cqmin}
+.L-c .dots{display:flex}
+.dots i{width:1.2cqmin;height:1.2cqmin;border-radius:50%;background:var(--mut);opacity:.5}
+.dots i:first-child{background:var(--acc);opacity:1;width:3cqmin;border-radius:9px}
+.L-c.land .main{padding-bottom:4.4cqmin}
+
+/* navegação */
+.navs{grid-template:"map" 1fr / 1fr}
+.navs .eta{position:absolute;left:1.6cqmin;right:1.6cqmin;bottom:1.6cqmin;background:var(--s2);border:1px solid var(--line);border-radius:var(--r);display:flex;align-items:center;gap:3cqmin;padding:1.6cqmin 2.4cqmin;box-shadow:0 1cqmin 3cqmin #0004}
+.eta .k{font-family:var(--disp);font-size:4cqmin;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+.eta .k small{display:block;font-family:var(--body);font-size:1.9cqmin;color:var(--mut);font-weight:500;margin-top:.5cqmin}
+.eta .k.g{color:#2fbf71}
+.eta .go{margin-left:auto;display:flex;gap:1.4cqmin}
+.eta .btn{background:var(--s1);border:1px solid var(--line);border-radius:99px;padding:1.4cqmin 2.2cqmin;font-weight:600;font-size:2.2cqmin;white-space:nowrap;display:flex;align-items:center;gap:.8cqmin}
+.eta .btn svg{width:2.6cqmin;height:2.6cqmin}
+.eta .btn.x{background:var(--tr-jam);color:#fff;border-color:transparent}
+.navs .side{position:absolute;top:1.6cqmin;right:1.6cqmin;display:flex;flex-direction:column;gap:1.2cqmin}
+.navs .side button{width:7cqmin;height:7cqmin;border-radius:50%;background:var(--s2);border:1px solid var(--line);display:grid;place-items:center;color:var(--fg)}
+.navs .side svg{width:3.4cqmin;height:3.4cqmin}
+.navs .alerts{position:absolute;left:1.6cqmin;top:13.5cqmin;display:flex;flex-direction:column;gap:1cqmin;align-items:flex-start}
+.mini{position:absolute;right:1.6cqmin;bottom:14cqmin;display:flex;align-items:center;gap:1.4cqmin;background:var(--s2);border:1px solid var(--line);border-radius:var(--r);padding:1.2cqmin 1.4cqmin 1.2cqmin 1.2cqmin;max-width:46%;box-shadow:0 1cqmin 3cqmin #0004}
+.mini .cover{width:6.4cqmin;grid-row:auto;border-radius:1.2cqmin}
+.mini .t{min-width:0;font-size:2.1cqmin}
+.mini .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:2.4cqmin}
+.mini .t span{color:var(--mut);white-space:nowrap}
+.mini button{width:6cqmin;height:6cqmin;border-radius:50%;background:var(--acc);color:var(--accfg);display:grid;place-items:center;flex:none}
+.mini button svg{width:3cqmin;height:3cqmin}
+.port .navs .eta{flex-wrap:wrap;gap:1.6cqmin 3cqmin}
+.port .navs .eta .go{margin-left:0;width:100%}
+.port .navs .eta .btn{flex:1;justify-content:center}
+.port .mini{bottom:27cqmin;max-width:none;left:1.6cqmin}
+
+/* apps */
+.apps{grid-template:"g" 1fr / 1fr;position:relative}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);align-content:center;justify-items:center;gap:4cqmin 2cqmin;padding:0 2cqmin}
+.port .grid{grid-template-columns:repeat(3,1fr);gap:6cqmin 2cqmin}
+.app{display:flex;flex-direction:column;align-items:center;gap:1.2cqmin;font-size:2.3cqmin;font-weight:500;text-align:center}
+.app .ic{width:14cqmin;height:14cqmin;border-radius:calc(var(--r) * 1.3);display:grid;place-items:center;background:var(--c);color:#fff;box-shadow:inset 0 -1cqmin 2cqmin #0002}
+.port .app .ic{width:18cqmin;height:18cqmin}
+.app .ic svg{width:7cqmin;height:7cqmin}
+.port .app .ic svg{width:8.5cqmin;height:8.5cqmin}
+.port .app{font-size:3cqmin}
+.L-c .app .ic{border-radius:50%}
+.apps .dots{display:flex;bottom:2.4cqmin}
+.toast{position:absolute;left:50%;top:9cqmin;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:1.2cqmin 2.4cqmin;border-radius:99px;font-size:2.2cqmin;font-weight:600;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .2s}
+.toast.show{opacity:1}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>MyICE · protótipos de interface</h1>
+    <p>Três propostas de layout, cada uma em 16:9 (celular deitado) e 9:16 (em pé). Os temas e o modo claro/escuro funcionam em qualquer layout, porque no app eles vão ser escolhas do usuário. Toque nos ícones do dock dentro das telas para navegar.</p>
+  </header>
+
+  <div class="controls" role="group" aria-label="Opções do protótipo">
+    <div class="ctl"><span>Layout</span>
+      <div class="seg" id="c-layout">
+        <button id="l-a" data-v="a">A · Cockpit</button>
+        <button id="l-b" data-v="b">B · Painel</button>
+        <button id="l-c" data-v="c">C · Mosaico</button>
+      </div></div>
+    <div class="ctl"><span>Tela</span>
+      <div class="seg" id="c-screen">
+        <button id="s-home" data-v="home">Início</button>
+        <button id="s-nav" data-v="nav">Navegação</button>
+        <button id="s-apps" data-v="apps">Apps</button>
+      </div></div>
+    <div class="ctl"><span>Tema</span>
+      <div class="sws" id="c-pal">
+        <button class="sw" id="p-grafite" data-v="grafite" aria-label="Grafite" style="background:linear-gradient(135deg,#16181c 50%,#3b8cff 50%)"></button>
+        <button class="sw" id="p-oceano" data-v="oceano" aria-label="Oceano" style="background:linear-gradient(135deg,#0c3c84 50%,#5cc8ff 50%)"></button>
+        <button class="sw" id="p-ambar" data-v="ambar" aria-label="Âmbar" style="background:linear-gradient(135deg,#1d191c 50%,#ff9a2e 50%)"></button>
+        <button class="sw" id="p-pista" data-v="pista" aria-label="Pista" style="background:linear-gradient(135deg,#18171a 50%,#ff3b4e 50%)"></button>
+        <span class="swname" id="palname">Grafite</span>
+      </div></div>
+    <div class="ctl"><span>Modo</span>
+      <div class="seg" id="c-mode">
+        <button id="m-dark" data-v="dark">Escuro</button>
+        <button id="m-light" data-v="light">Claro</button>
+      </div></div>
+  </div>
+
+  <p class="desc" id="ldesc"></p>
+
+  <div class="stage">
+    <figure class="f-land"><figcaption><span>16:9 · deitado</span><span id="cap1"></span></figcaption><div class="device"><div class="screen land" id="scr-land"></div></div></figure>
+    <figure class="f-port"><figcaption><span>9:16 · em pé</span></figcaption><div class="device"><div class="screen port" id="scr-port"></div></div></figure>
+  </div>
+
+  <section class="notes" aria-label="Como funciona no Android">
+    <div class="note"><h3>Funciona dentro do app</h3><ul>
+      <li><b>Música:</b> capa, faixa, play/pause e pular de Spotify, YouTube Music e outros players <span class="tag t-ok">sim</span></li>
+      <li><b>Mapa próprio</b> com camada de trânsito (Google Maps SDK) <span class="tag t-ok">sim</span></li>
+      <li><b>Setas de curva, distância e chegada</b> lidas da notificação do Waze ou do Google Maps <span class="tag t-ok">sim</span></li>
+      <li><b>Relógio, clima, modo noturno, tela sempre ligada, abrir ao conectar no Bluetooth do carro</b> <span class="tag t-ok">sim</span></li>
+    </ul></div>
+    <div class="note"><h3>Depende do Waze</h3><ul>
+      <li><b>Alertas da comunidade</b> (polícia, buraco, acidente): o Waze não expõe esses dados para outros apps. Só aparecem quando ele os coloca na notificação <span class="tag t-mid">parcial</span></li>
+      <li><b>Trânsito do Waze em si</b>: não dá para ler. O trânsito no nosso mapa vem do Google <span class="tag t-no">não</span></li>
+    </ul></div>
+    <div class="note"><h3>Plano B: dock flutuante</h3><ul>
+      <li>O botão <b>“Abrir no Waze”</b> na tela de navegação abre o Waze em tela cheia, com o nosso dock flutuando por cima</li>
+      <li>Um toque no dock volta para o MyICE, com a rota e a música continuando</li>
+    </ul></div>
+  </section>
+</div>
+
+<script>
+const S={layout:'a',screen:'home',pal:'grafite',mode:'dark'};
+try{const s=JSON.parse(localStorage.getItem('myice-proto')||'{}');Object.assign(S,s)}catch(e){}
+const PALN={grafite:'Grafite',oceano:'Oceano',ambar:'Âmbar',pista:'Pista'};
+const DESC={
+  a:'<b>A · Cockpit.</b> Dock lateral fixo com relógio, apps recentes e microfone; mapa grande à esquerda, música e clima à direita. Inspirado no CarPlay (foto 1). Menos elementos na tela, leitura mais rápida.',
+  b:'<b>B · Painel.</b> Barra de status em cima, barra de atalhos com rótulos embaixo e botões redondos grandes para Telefone, Voz e Apps. Inspirado no Ford SYNC (fotos 3 e 4). Mais informação de uma vez.',
+  c:'<b>C · Mosaico.</b> Trilho fino de ícones e blocos grandes e arredondados que podem ser arrastados entre páginas. Inspirado na Nissan (foto 2). Visual mais leve e "cartões" bem separados.'
+};
+const I={
+ home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+ nav:'<path d="M12 2l8 19-8-4-8 4z"/>',
+ pin:'<path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.6"/>',
+ music:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+ phone:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>',
+ apps:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+ mic:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/>',
+ msg:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+ pod:'<circle cx="12" cy="11" r="3"/><path d="M8.5 15.5a5 5 0 1 1 7 0M5.6 18.4a9 9 0 1 1 12.8 0M12 14v8"/>',
+ radio:'<rect x="2" y="8" width="20" height="13" rx="2"/><path d="M7 8l10-5"/><circle cx="8" cy="14.5" r="2.5"/><path d="M15 13h4M15 16h4"/>',
+ cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+ sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+ cloudsun:'<path d="M12 2v2M4.9 4.9l1.4 1.4M20 12h2M17.7 6.3l1.4-1.4"/><path d="M15.9 11.1A4 4 0 1 0 8.2 9"/><path d="M17 20H8a4 4 0 1 1 .9-7.9A5 5 0 0 1 18 14a3 3 0 0 1-1 6z"/>',
+ cfg:'<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
+ play:'<path d="M7 4v16l13-8z" fill="currentColor"/>',
+ pause:'<path d="M7 4h4v16H7zM14 4h4v16h-4z" fill="currentColor" stroke="none"/>',
+ prev:'<path d="M19 20L9 12l10-8z" fill="currentColor"/><path d="M5 19V5"/>',
+ next:'<path d="M5 4l10 8-10 8z" fill="currentColor"/><path d="M19 5v14"/>',
+ right:'<path d="M6 21v-8a4 4 0 0 1 4-4h9"/><path d="M15 5l4 4-4 4"/>',
+ warn:'<path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
+ ext:'<path d="M15 3h6v6M10 14L21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+ x:'<path d="M18 6L6 18M6 6l12 12"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',
+ vol:'<path d="M11 5L6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/>',
+ bt:'<path d="M7 7l10 10-5 5V2l5 5L7 17"/>',
+ sig:'<path d="M2 20h.01M7 20v-4M12 20v-8M17 20V8M22 4v16"/>',
+ bat:'<rect x="2" y="7" width="18" height="10" rx="2"/><path d="M22 11v2"/><rect x="4" y="9" width="10" height="6" fill="currentColor" stroke="none"/>',
+ moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'
+};
+const ic=(n,extra='')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${I[n]}</svg>`;
+const APPS=[['Waze','nav','#20b5e8'],['Google Maps','pin','#2f9e55'],['Spotify','music','#1db954'],['YouTube Music','play','#e5243b'],['Telefone','phone','#27ae60'],['WhatsApp','msg','#25b862'],['Podcasts','pod','#8e5cf7'],['Rádio FM','radio','#e8912a'],['Agenda','cal','#e2513f'],['Clima','sun','#2f8bd6'],['Assistente','mic','#4c7bf2'],['Ajustes','cfg','#6f7782']];
+
+const now=()=>new Date();
+const hhmm=d=>d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+const dstr=d=>d.toLocaleDateString('pt-BR',{weekday:'short',day:'numeric',month:'short'});
+function eta(min){const d=now();d.setMinutes(d.getMinutes()+min);return hhmm(d)}
+
+function mapSVG(){
+ return `<svg class="mp" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <rect class="m-land" width="400" height="300"/>
+  <path class="m-water" d="M0 250 C60 230 90 270 150 300 L0 300Z"/>
+  <path class="m-water" d="M330 0 C320 40 360 70 400 80 L400 0Z"/>
+  <rect class="m-park" x="150" y="140" width="70" height="45" rx="6"/>
+  <rect class="m-park" x="40" y="40" width="55" height="70" rx="6"/>
+  <path class="m-r2" d="M0 100H400M0 160H120M180 40V300M60 0V300M300 120V300M200 260H400M120 130L40 210M260 0V60M300 160H400"/>
+  <path class="m-r1" d="M120 300V210H250V120L330 60L400 30M0 210H120M250 210H400M250 120H120V0M330 60V0"/>
+  <path class="m-rt" d="M120 300V210H250V120L330 60"/>
+  <path class="m-slow" d="M250 210V165"/><path class="m-jam" d="M250 165V130"/>
+  <circle class="m-dest" cx="330" cy="60" r="7"/><circle cx="330" cy="60" r="2.6" fill="#fff"/>
+  <path class="m-car" d="M120 228l-9 18 9-5 9 5z"/>
+ </svg>`}
+
+function status(){return `<div class="status"><span class="clk">${hhmm(now())}</span><span class="ind">${ic('bt')}${ic('sig')}${ic('bat')}<span>27°</span></span></div>`}
+function dock(o){
+ const L=S.layout, items=[['home','home','Início',''],['nav','nav','Navegar','#20b5e8'],['music','music','Música','#1db954'],['phone','phone','Telefone','#27ae60'],['apps','apps','Apps','']];
+ let h='<nav class="dock" aria-label="Dock">';
+ if(L==='a'&&o==='land')h+=`<div class="dclk clk">${hhmm(now())}</div><div class="dsig">4G · 82%</div>`;
+ for(const [go,icn,lb,c] of items){
+  const on=(S.screen===go||(go==='music'&&false))?' on':'';
+  h+=`<button class="di${c&&L==='a'?' tile':''}${on}" data-go="${go}" aria-label="${lb}" style="--c:${c}"><span class="ic">${ic(icn)}</span><span class="lb">${lb}</span></button>`;
+ }
+ h+=`<span class="dsp"></span><button class="di mic" data-go="voice" aria-label="Comando de voz"><span class="ic">${ic('mic')}</span><span class="lb">Voz</span></button></nav>`;
+ return h;
+}
+const turnCard=()=>`<div class="turn">${ic('right')}<div><b>300 m</b><span>Av. Paulista</span></div></div>`;
+function player(){return `<div class="card player"><div class="cover"></div>
+ <div class="pinfo"><div class="eyebrow"><i style="--c:#1db954"></i>Spotify</div><div class="ptitle">Estrada Aberta</div><div class="partist">Banda Exemplo · Rotas de Verão</div></div>
+ <div class="pctl"><button aria-label="Anterior">${ic('prev')}</button><button class="play" data-go="play" aria-label="Pausar">${ic('pause')}</button><button aria-label="Próxima">${ic('next')}</button></div>
+ <div class="prog"><span>1:24</span><div class="bar"><i></i></div><span>3:41</span></div></div>`}
+function wx(){const d=now();return `<div class="card wx"><div><div class="big clk">${hhmm(d)}</div><div class="date">${dstr(d)}</div></div>
+ <div class="w"><div><div class="temp">27°</div><div class="cond">Parc. nublado</div></div>${ic('cloudsun')}</div></div>`}
+function short(){return `<div class="short"><button data-go="phone"><span class="o">${ic('phone')}</span>Telefone</button><button data-go="voice"><span class="o">${ic('mic')}</span>Voz</button><button data-go="apps"><span class="o">${ic('apps')}</span>Apps</button></div>`}
+
+function main(o){
+ if(S.screen==='nav')return `<main class="main navs"><div class="card map">${mapSVG()}${turnCard()}
+  <div class="alerts"><span class="pill alert">${ic('warn')}Buraco na via · 600 m</span><span class="pill">Trânsito lento · +4 min</span></div>
+  <div class="side"><button aria-label="Aproximar">${ic('plus')}</button><button aria-label="Afastar">${ic('minus')}</button><button aria-label="Volume da voz">${ic('vol')}</button></div>
+  <div class="mini"><div class="cover"></div><div class="t"><b>Estrada Aberta</b><span>Banda Exemplo</span></div><button data-go="play" aria-label="Pausar">${ic('pause')}</button></div>
+  <div class="eta"><div class="k g">${eta(19)}<small>chegada</small></div><div class="k">19 min<small>restantes</small></div><div class="k">8,4 km<small>distância</small></div>
+   <div class="go"><button class="btn" data-go="waze">${ic('ext')}Abrir no Waze</button><button class="btn x" data-go="home">${ic('x')}Encerrar</button></div></div>
+ </div></main>`;
+ if(S.screen==='apps'){
+  const list=o==='port'?APPS:APPS;
+  return `<main class="main apps"><div class="grid">${list.map(([n,i,c])=>`<button class="app" data-go="${n==='Waze'||n==='Google Maps'?'nav':n==='Telefone'?'phone':'open'}" data-name="${n}" style="--c:${c}"><span class="ic">${ic(i)}</span>${n}</button>`).join('')}</div><div class="dots"><i></i><i></i></div></main>`;
+ }
+ return `<main class="main home"><div class="card map" data-go="nav">${mapSVG()}${turnCard()}<div class="mapfoot"><span class="pill">${ic('nav')}Rota via Waze · chega ${eta(19)}</span></div></div>${player()}${wx()}${short()}<div class="dots"><i></i><i></i><i></i></div></main>`;
+}
+
+const scr={land:document.getElementById('scr-land'),port:document.getElementById('scr-port')};
+function render(){
+ for(const o of ['land','port']){
+  const el=scr[o];
+  el.className=`screen ${o} L-${S.layout}`;
+  el.dataset.pal=S.pal;el.dataset.mode=S.mode;
+  el.innerHTML=status()+dock(o)+main(o)+'<div class="toast" role="status"></div>';
+ }
+ for(const [g,k] of [['c-layout','layout'],['c-screen','screen'],['c-mode','mode'],['c-pal','pal']])
+  document.querySelectorAll(`#${g} [data-v]`).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S[k])));
+ document.getElementById('palname').textContent=PALN[S.pal]+(S.mode==='dark'?' · escuro':' · claro');
+ document.getElementById('ldesc').innerHTML=DESC[S.layout];
+ try{localStorage.setItem('myice-proto',JSON.stringify(S))}catch(e){}
+}
+for(const [g,k] of [['c-layout','layout'],['c-screen','screen'],['c-mode','mode'],['c-pal','pal']])
+ document.getElementById(g).addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;S[k]=b.dataset.v;render()});
+
+function toast(el,msg){const t=el.querySelector('.toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),1800)}
+for(const el of Object.values(scr)) el.addEventListener('click',e=>{
+ const b=e.target.closest('[data-go]');if(!b)return;const g=b.dataset.go;
+ if(g==='home'||g==='nav'||g==='apps'){S.screen=g;render();return}
+ if(g==='music'){S.screen='home';render();toast(scr.land,'Música controlada aqui, sem abrir o Spotify');return}
+ const msgs={phone:'Abre contatos favoritos e discador',voice:'Ouvindo… “tocar rock no Spotify”',play:'Pausar / continuar',waze:'Abre o Waze com o dock flutuante por cima',open:`Abre ${b.dataset.name} (dock flutuante continua visível)`};
+ toast(el,msgs[g]||'');
+});
+setInterval(()=>document.querySelectorAll('.screen .clk').forEach(c=>c.textContent=hhmm(now())),20000);
+render();
+</script>
+
+</body>
+</html>
