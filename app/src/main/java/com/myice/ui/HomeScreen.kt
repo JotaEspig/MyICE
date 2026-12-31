@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material.icons.filled.VerticalSplit
 import androidx.compose.material.icons.filled.CloseFullscreen
 import androidx.compose.material3.Icon
@@ -154,6 +155,16 @@ fun MapCard(modifier: Modifier, go: (Screen) -> Unit) {
     val settings = LocalSettings.current
     val apps = MyIceApp.instance.apps
     IceCard(modifier) {
+        if (settings.embedNav) {
+            // O Waze de verdade, rodando aqui dentro (toques vão para ele).
+            EmbeddedNav(nav?.pkg ?: settings.navApp.pkg, Modifier.fillMaxSize(), compact = true)
+            Pill(
+                "Tela cheia", icon = Icons.Filled.OpenInFull,
+                modifier = Modifier.align(Alignment.TopEnd).padding(2f.u()),
+                onClick = { go(Screen.NAV) },
+            )
+            return@IceCard
+        }
         IceMap(Modifier.fillMaxSize(), LocalLocation.current, p.dark, interactive = false)
         Box(Modifier.fillMaxSize().clickable { go(Screen.NAV) })
         nav?.let { TurnCard(it, big = false, modifier = Modifier.align(Alignment.TopStart).padding(2f.u())) }
@@ -162,16 +173,8 @@ fun MapCard(modifier: Modifier, go: (Screen) -> Unit) {
             if (n != null) "Rota via ${apps.label(n.pkg)}" + (n.detail?.let { " · $it" } ?: "")
             else "Para onde?",
             icon = Icons.Filled.Navigation,
-            modifier = Modifier.align(Alignment.BottomStart).padding(start = 2f.u(), bottom = 2f.u(), end = 26f.u()),
+            modifier = Modifier.align(Alignment.BottomStart).padding(2f.u()),
             onClick = { go(Screen.NAV) },
-        )
-        val navPkg = n?.pkg ?: settings.navApp.pkg
-        Pill(
-            "${apps.label(navPkg)} ao lado",
-            icon = Icons.Filled.VerticalSplit,
-            bg = p.acc, fg = p.accFg,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(2f.u()),
-            onClick = { SplitScreen.openBeside(ctx, navPkg) },
         )
     }
 }

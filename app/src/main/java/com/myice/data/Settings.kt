@@ -39,6 +39,8 @@ data class AppSettings(
     val carBtAddress: String = "",
     val carBtName: String = "",
     val navApp: NavApp = NavApp.WAZE,
+    /** Mostrar o Waze/Maps de verdade dentro do MyICE (tela virtual via Shizuku). */
+    val embedNav: Boolean = true,
     val homeAddress: String = "",
     val workAddress: String = "",
     /** null = ainda não personalizado; usa os favoritos padrão. */
@@ -61,6 +63,7 @@ class SettingsRepo(private val ctx: Context, scope: CoroutineScope) {
         val carBtAddress = stringPreferencesKey("carBtAddress")
         val carBtName = stringPreferencesKey("carBtName")
         val navApp = stringPreferencesKey("navApp")
+        val embedNav = booleanPreferencesKey("embedNav")
         val homeAddress = stringPreferencesKey("homeAddress")
         val workAddress = stringPreferencesKey("workAddress")
         val favorites = stringPreferencesKey("favorites")
@@ -76,6 +79,7 @@ class SettingsRepo(private val ctx: Context, scope: CoroutineScope) {
         carBtAddress = p[K.carBtAddress] ?: "",
         carBtName = p[K.carBtName] ?: "",
         navApp = enumOr(p[K.navApp], NavApp.WAZE),
+        embedNav = p[K.embedNav] ?: true,
         homeAddress = p[K.homeAddress] ?: "",
         workAddress = p[K.workAddress] ?: "",
         favorites = p[K.favorites]?.split('|')?.filter { it.isNotBlank() },
@@ -91,6 +95,7 @@ class SettingsRepo(private val ctx: Context, scope: CoroutineScope) {
         p[K.carBtAddress] = s.carBtAddress
         p[K.carBtName] = s.carBtName
         p[K.navApp] = s.navApp.name
+        p[K.embedNav] = s.embedNav
         p[K.homeAddress] = s.homeAddress
         p[K.workAddress] = s.workAddress
         val fav = s.favorites

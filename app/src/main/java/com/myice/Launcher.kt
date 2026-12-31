@@ -53,12 +53,16 @@ object Launcher {
     }
 
     /** Inicia a rota no app de navegação; ele roda em segundo plano e o MyICE lê as curvas. */
-    fun navigate(ctx: Context, app: NavApp, query: String) {
+    fun navUri(app: NavApp, query: String): Uri {
         val q = Uri.encode(query.trim())
-        val uri = when (app) {
+        return when (app) {
             NavApp.WAZE -> Uri.parse("https://waze.com/ul?q=$q&navigate=yes")
             NavApp.GMAPS -> Uri.parse("google.navigation:q=$q")
         }
+    }
+
+    fun navigate(ctx: Context, app: NavApp, query: String) {
+        val uri = navUri(app, query)
         val i = Intent(Intent.ACTION_VIEW, uri).setPackage(app.pkg)
         if (!start(ctx, i, app.pkg)) start(ctx, Intent(Intent.ACTION_VIEW, uri).setPackage(null))
     }

@@ -54,6 +54,9 @@ import com.myice.data.ThemeMode
 import com.myice.service.ForegroundTracker
 import com.myice.service.IceAccessibilityService
 import com.myice.AppExit
+import com.myice.embed.EmbedClient
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import com.myice.ui.theme.DisplayFont
 import com.myice.ui.theme.LocalIce
 import com.myice.ui.theme.LocalSettings
@@ -100,6 +103,13 @@ fun SettingsScreen() {
 
             item { Header("Navegação") }
             item { Labeled("App de navegação") { Chips(NavApp.entries, s.navApp, { it.label }) { v -> set { it.copy(navApp = v) } } } }
+            item {
+                Toggle(
+                    "Waze dentro do MyICE",
+                    "Mostra o ${s.navApp.label} de verdade no quadro do mapa (precisa do app Shizuku). Desligado: mapa próprio + setas.",
+                    s.embedNav,
+                ) { v -> set { it.copy(embedNav = v) } }
+            }
             item { AddressField("Endereço de casa", s.homeAddress) { v -> set { it.copy(homeAddress = v) } } }
             item { AddressField("Endereço do trabalho", s.workAddress) { v -> set { it.copy(workAddress = v) } } }
             item {
@@ -225,6 +235,8 @@ private fun Permissions() {
     val usage = remember(tick) { ForegroundTracker.hasUsageAccess(ctx) }
     val location = remember(tick) { ctx.hasLocationPerm() }
     val a11y = remember(tick) { IceAccessibilityService.isEnabled(ctx) }
+    LaunchedEffect(tick) { EmbedClient.refresh() }
+    val shizuku by EmbedClient.status.collectAsState()
     val locLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
     Column(verticalArrangement = Arrangement.spacedBy(2f.u())) {
         PermRow("Acesso a notificações", "Controlar a música e ler as curvas do Waze/Maps", listener) {
@@ -235,6 +247,24 @@ private fun Permissions() {
         }
         PermRow("Acessibilidade (opcional)", "Dock reconhece na hora qual app está na frente; ajuda a dividir a tela em alguns aparelhos", a11y) {
             Launcher.systemSettings(ctx, Settings.ACTION_ACCESSIBILITY_SETTINGS)
+        }
+        PermRow(
+            "Shizuku (Waze dentro do MyICE)",
+            when (shizuku) {
+                EmbedClient.Status.READY -> "Conectado"
+                EmbedClient.Status.NOT_INSTALLED -> "Instale o Shizuku pela Play Store"
+                EmbedClient.Status.NOT_RUNNING -> "Abra o Shizuku e toque em Iniciar (Depuração sem fio)"
+                EmbedClient.Status.NO_PERMISSION -> "Permita o MyICE no Shizuku"
+                EmbedClient.Status.CONNECTING -> "Conectando…"
+                EmbedClient.Status.ERROR -> "Erro ao conectar; toque para tentar de novo"
+            },
+            shizuku == EmbedClient.Status.READY,
+        ) {
+            when (shizuku) {
+                EmbedClient.Status.NOT_INSTALLED, EmbedClient.Status.NOT_RUNNING -> Launcher.openApp(ctx, EmbedClient.SHIZUKU_PKG)
+                EmbedClient.Status.NO_PERMISSION -> EmbedClient.requestPermission()
+                else -> EmbedClient.refresh()
+            }
         }
         PermRow("Acesso ao uso", "Saber qual app está na frente para o dock mostrar só o que faz sentido", usage) {
             Launcher.systemSettings(ctx, Settings.ACTION_USAGE_ACCESS_SETTINGS)

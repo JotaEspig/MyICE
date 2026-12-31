@@ -125,10 +125,6 @@ fun FloatingDock() {
                         // No Waze/Maps: nada de mapa/curva; música completa ou atalho do player.
                         FgKind.NAV -> {
                             // Waze/Maps em tela cheia: oferece dividir a tela com o MyICE.
-                            DockRound(Icons.Filled.VerticalSplit, "Dividir com o MyICE", filled = false, size = 44.dp) {
-                                fg?.let { SplitScreen.splitWithMyIce(ctx, it) }
-                            }
-                            Divider()
                             if (m != null) MediaFull(m) else MediaAppTile(apps)
                         }
                         // No player: nada de música; curva ou atalho do app de navegação.

@@ -23,6 +23,8 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Work
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.VerticalSplit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
@@ -45,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.myice.Launcher
 import com.myice.SplitScreen
+import com.myice.embed.EmbedClient
 import com.myice.MyIceApp
 import com.myice.data.NavInfo
 import com.myice.data.NavState
@@ -71,6 +74,10 @@ fun NavScreen() {
         }
         return
     }
+    if (LocalSettings.current.embedNav) {
+        EmbeddedNavScreen(nav)
+        return
+    }
     IceCard(Modifier.fillMaxSize()) {
         IceMap(
             Modifier.fillMaxSize(), LocalLocation.current, p.dark,
@@ -85,6 +92,38 @@ fun NavScreen() {
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(2f.u())) {
             val n = nav
             if (n != null) EtaBar(n) else DestinationPanel()
+        }
+    }
+}
+
+/** Waze ocupando a tela de navegação, com alguns controles do MyICE por cima. */
+@Composable
+private fun EmbeddedNavScreen(nav: NavInfo?) {
+    val p = LocalIce.current
+    val s = LocalSettings.current
+    var search by rememberSaveable { mutableStateOf(false) }
+    val pkg = nav?.pkg ?: s.navApp.pkg
+    IceCard(Modifier.fillMaxSize()) {
+        EmbeddedNav(pkg, Modifier.fillMaxSize(), compact = false)
+        Column(
+            Modifier.align(Alignment.TopEnd).padding(2f.u()),
+            verticalArrangement = Arrangement.spacedBy(1.4f.u()),
+            horizontalAlignment = Alignment.End,
+        ) {
+            Box(Modifier.shadow(4.dp, CircleShape).clip(CircleShape).background(p.s2)) {
+                RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Voltar no ${MyIceApp.instance.apps.label(pkg)}", 10f.u()) { EmbedClient.back() }
+            }
+            Box(Modifier.shadow(4.dp, CircleShape).clip(CircleShape).background(p.s2)) {
+                RoundIconButton(Icons.Filled.Refresh, "Recarregar", 10f.u()) { EmbedClient.relaunch(pkg) }
+            }
+            Box(Modifier.shadow(4.dp, CircleShape).clip(CircleShape).background(if (search) p.acc else p.s2)) {
+                RoundIconButton(Icons.Filled.Search, "Buscar destino", 10f.u(), filled = search) { search = !search }
+            }
+        }
+        if (search) {
+            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(2f.u())) {
+                DestinationPanel(onDone = { search = false })
+            }
         }
     }
 }
@@ -113,11 +152,6 @@ private fun EtaBar(n: NavInfo) {
                 )
                 Text("via $label · alertas e rota completos ficam no $label", fontSize = 2.8f.us(), color = p.mut, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (!LocalSplit.current) {
-                Pill("$label ao lado", icon = Icons.Filled.VerticalSplit, bg = p.acc, fg = p.accFg) {
-                    SplitScreen.openBeside(ctx, n.pkg)
-                }
-            }
             Pill("Abrir no $label", icon = Icons.AutoMirrored.Filled.OpenInNew) {
                 Launcher.openApp(ctx, n.pkg)
             }
@@ -126,13 +160,20 @@ private fun EtaBar(n: NavInfo) {
 }
 
 @Composable
-private fun DestinationPanel() {
+private fun DestinationPanel(onDone: () -> Unit = {}) {
     val p = LocalIce.current
     val ctx = LocalContext.current
     val s = LocalSettings.current
     val land = LocalLand.current
     var q by rememberSaveable { mutableStateOf("") }
-    val go = { dest: String -> if (dest.isNotBlank()) Launcher.navigate(ctx, s.navApp, dest) }
+    val go = { dest: String ->
+        if (dest.isNotBlank()) {
+            // Com o Waze embutido, a rota abre dentro do quadro; senão, no app normal.
+            val inside = s.embedNav && EmbedClient.openUri(Launcher.navUri(s.navApp, dest).toString(), s.navApp.pkg)
+            if (!inside) Launcher.navigate(ctx, s.navApp, dest)
+            onDone()
+        }
+    }
     Panel {
         Column(verticalArrangement = Arrangement.spacedBy(1.6f.u())) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2f.u())) {
@@ -154,11 +195,6 @@ private fun DestinationPanel() {
             ) {
                 if (s.homeAddress.isNotBlank()) Pill("Casa", icon = Icons.Filled.Home) { go(s.homeAddress) }
                 if (s.workAddress.isNotBlank()) Pill("Trabalho", icon = Icons.Filled.Work) { go(s.workAddress) }
-                if (!LocalSplit.current) {
-                    Pill("${s.navApp.label} ao lado", icon = Icons.Filled.VerticalSplit, bg = p.acc, fg = p.accFg) {
-                        SplitScreen.openBeside(ctx, s.navApp.pkg)
-                    }
-                }
                 Pill("Abrir ${s.navApp.label}", icon = Icons.AutoMirrored.Filled.OpenInNew) { Launcher.openApp(ctx, s.navApp.pkg) }
                 if (land) {
                     Spacer(Modifier.widthIn(min = 1f.u()))

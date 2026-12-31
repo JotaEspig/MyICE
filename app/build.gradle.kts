@@ -40,6 +40,7 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        aidl = true
     }
 }
 
@@ -59,4 +60,8 @@ dependencies {
     implementation("com.google.maps.android:maps-compose:6.4.0")
     implementation("com.google.android.gms:play-services-maps:19.0.0")
     implementation("org.osmdroid:osmdroid-android:6.1.20")
+    // Waze embutido: Shizuku (permissões de shell sem root) + acesso a APIs ocultas no processo shell
+    implementation("dev.rikka.shizuku:api:13.1.5")
+    implementation("dev.rikka.shizuku:provider:13.1.5")
+    implementation("org.lsposed.hiddenapibypass:hiddenapibypass:4.3")
 }
