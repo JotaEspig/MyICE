@@ -111,10 +111,10 @@ private fun EmbeddedNavScreen(nav: NavInfo?) {
             horizontalAlignment = Alignment.End,
         ) {
             Box(Modifier.shadow(4.dp, CircleShape).clip(CircleShape).background(p.s2)) {
-                RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Voltar no ${MyIceApp.instance.apps.label(pkg)}", 10f.u()) { EmbedClient.back() }
+                RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Voltar no ${MyIceApp.instance.apps.label(pkg)}", 10f.u()) { EmbedClient.back(EmbedClient.NAV) }
             }
             Box(Modifier.shadow(4.dp, CircleShape).clip(CircleShape).background(p.s2)) {
-                RoundIconButton(Icons.Filled.Refresh, "Recarregar", 10f.u()) { EmbedClient.relaunch(pkg) }
+                RoundIconButton(Icons.Filled.Refresh, "Recarregar", 10f.u()) { EmbedClient.relaunch(EmbedClient.NAV, pkg) }
             }
             Box(Modifier.shadow(4.dp, CircleShape).clip(CircleShape).background(if (search) p.acc else p.s2)) {
                 RoundIconButton(Icons.Filled.Search, "Buscar destino", 10f.u(), filled = search) { search = !search }
@@ -169,7 +169,7 @@ private fun DestinationPanel(onDone: () -> Unit = {}) {
     val go = { dest: String ->
         if (dest.isNotBlank()) {
             // Com o Waze embutido, a rota abre dentro do quadro; senão, no app normal.
-            val inside = s.embedNav && EmbedClient.openUri(Launcher.navUri(s.navApp, dest).toString(), s.navApp.pkg)
+            val inside = s.embedNav && EmbedClient.openUri(EmbedClient.NAV, Launcher.navUri(s.navApp, dest).toString(), s.navApp.pkg)
             if (!inside) Launcher.navigate(ctx, s.navApp, dest)
             onDone()
         }

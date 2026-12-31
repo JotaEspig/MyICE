@@ -110,6 +110,13 @@ fun SettingsScreen() {
                     s.embedNav,
                 ) { v -> set { it.copy(embedNav = v) } }
             }
+            item {
+                Toggle(
+                    "Spotify dentro do MyICE",
+                    "Na tela Música, mostra o player de verdade (precisa do Shizuku). Desligado: player simples do MyICE.",
+                    s.embedMusic,
+                ) { v -> set { it.copy(embedMusic = v) } }
+            }
             item { AddressField("Endereço de casa", s.homeAddress) { v -> set { it.copy(homeAddress = v) } } }
             item { AddressField("Endereço do trabalho", s.workAddress) { v -> set { it.copy(workAddress = v) } } }
             item {

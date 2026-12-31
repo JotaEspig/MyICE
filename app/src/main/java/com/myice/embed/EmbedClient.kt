@@ -27,10 +27,19 @@ object EmbedClient {
     val status = MutableStateFlow(Status.NOT_RUNNING)
     val lastError = MutableStateFlow<String?>(null)
 
+    const val NAV = "nav"
+    const val MUSIC = "music"
+
     @Volatile private var service: IEmbedService? = null
-    @Volatile var displayId = -1
-        private set
-    @Volatile private var launchedPkg: String? = null
+
+    /** Estado de cada tela virtual (uma por [key]). */
+    private class Slot {
+        @Volatile var displayId = -1
+        @Volatile var launchedPkg: String? = null
+    }
+    private val slots = java.util.concurrent.ConcurrentHashMap<String, Slot>()
+    private fun slot(key: String) = slots.getOrPut(key) { Slot() }
+    private fun resetSlots() = slots.values.forEach { it.displayId = -1; it.launchedPkg = null }
     @Volatile private var binding = false
 
     private val worker = Executors.newSingleThreadExecutor()
@@ -42,8 +51,7 @@ object EmbedClient {
         Shizuku.addBinderReceivedListenerSticky { main.post { refresh() } }
         Shizuku.addBinderDeadListener {
             service = null
-            displayId = -1
-            launchedPkg = null
+            resetSlots()
             binding = false
             main.post { refresh() }
         }
@@ -93,8 +101,7 @@ object EmbedClient {
         override fun onServiceDisconnected(name: ComponentName?) {
             binding = false
             service = null
-            displayId = -1
-            launchedPkg = null
+            resetSlots()
             main.post { refresh() }
         }
     }
@@ -112,22 +119,22 @@ object EmbedClient {
         }
     }
 
-    /** A superfície do quadro do mapa ficou pronta (ou mudou de tamanho). */
-    fun attach(surface: Surface, width: Int, height: Int, dpi: Int, pkg: String) {
+    /** A superfície do quadro [key] ficou pronta (ou mudou de tamanho): mostra [pkg] nela. */
+    fun attach(key: String, surface: Surface, width: Int, height: Int, dpi: Int, pkg: String) {
         worker.execute {
             val s = service ?: return@execute
+            val sl = slot(key)
             try {
-                val id = s.createDisplay(surface, width, height, dpi)
-                val isNew = id != displayId
-                displayId = id
-                if (isNew || launchedPkg != pkg) {
-                    val comp = app.packageManager.getLaunchIntentForPackage(pkg)?.component?.flattenToShortString()
-                    if (comp == null) {
+                val id = s.createDisplay(key, surface, width, height, dpi)
+                val isNew = id != sl.displayId
+                sl.displayId = id
+                if (isNew || sl.launchedPkg != pkg) {
+                    val comp = component(pkg) ?: run {
                         lastError.value = "$pkg não está instalado"
                         return@execute
                     }
                     Log.d(TAG, s.launch(comp, id))
-                    launchedPkg = pkg
+                    sl.launchedPkg = pkg
                 }
                 lastError.value = null
             } catch (e: Exception) {
@@ -137,47 +144,52 @@ object EmbedClient {
         }
     }
 
-    /** O quadro sumiu (outra tela, app em segundo plano): o Waze continua rodando sem desenhar. */
-    fun detach() {
-        worker.execute { runCatching { service?.setSurface(null, 0, 0, 0) } }
+    /** O quadro sumiu (outra tela, app em segundo plano): o app continua rodando sem desenhar. */
+    fun detach(key: String) {
+        worker.execute { runCatching { service?.setSurface(key, null, 0, 0, 0) } }
     }
 
-    fun touch(e: MotionEvent) {
+    fun touch(key: String, e: MotionEvent) {
         val s = service ?: return
-        val id = displayId
+        val id = slot(key).displayId
         if (id < 0) return
         runCatching { s.injectMotion(e, id) }
     }
 
-    fun back() {
+    fun back(key: String) {
         val s = service ?: return
-        if (displayId >= 0) runCatching { s.injectKey(KeyEvent.KEYCODE_BACK, displayId) }
+        val id = slot(key).displayId
+        if (id >= 0) runCatching { s.injectKey(KeyEvent.KEYCODE_BACK, id) }
     }
 
     /** Reabre o app na tela virtual (se ele fechou ou travou). */
-    fun relaunch(pkg: String) {
-        launchedPkg = null
+    fun relaunch(key: String, pkg: String) {
+        val sl = slot(key)
+        sl.launchedPkg = null
         worker.execute {
             val s = service ?: return@execute
-            val comp = app.packageManager.getLaunchIntentForPackage(pkg)?.component?.flattenToShortString() ?: return@execute
-            if (displayId >= 0) runCatching { Log.d(TAG, s.launch(comp, displayId)); launchedPkg = pkg }
+            val comp = component(pkg) ?: return@execute
+            if (sl.displayId >= 0) runCatching { Log.d(TAG, s.launch(comp, sl.displayId)); sl.launchedPkg = pkg }
         }
     }
 
-    /** Abre uma URI (ex.: rota) no app, dentro da tela virtual. */
-    fun openUri(uri: String, pkg: String): Boolean {
+    /** Abre uma URI (ex.: rota) no app, dentro da tela virtual [key]. */
+    fun openUri(key: String, uri: String, pkg: String): Boolean {
         val s = service ?: return false
-        if (displayId < 0) return false
-        worker.execute { runCatching { Log.d(TAG, s.startUri(uri, pkg, displayId)) } }
+        val id = slot(key).displayId
+        if (id < 0) return false
+        worker.execute { runCatching { Log.d(TAG, s.startUri(uri, pkg, id)) } }
         return true
     }
+
+    private fun component(pkg: String): String? =
+        app.packageManager.getLaunchIntentForPackage(pkg)?.component?.flattenToShortString()
 
     /** Fecha a tela virtual e o processo do serviço (botão Sair). */
     fun release() {
         worker.execute {
             runCatching { service?.release() }
-            displayId = -1
-            launchedPkg = null
+            resetSlots()
             runCatching { Shizuku.unbindUserService(args, conn, true) }
             service = null
             binding = false

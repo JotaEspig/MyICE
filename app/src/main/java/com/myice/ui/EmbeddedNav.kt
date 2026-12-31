@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,13 +43,27 @@ import com.myice.ui.theme.u
 import com.myice.ui.theme.us
 import kotlinx.coroutines.launch
 
+/** O app de navegação (Waze/Maps) rodando dentro deste quadro. */
+@Composable
+fun EmbeddedNav(pkg: String, modifier: Modifier, compact: Boolean) =
+    EmbeddedApp(EmbedClient.NAV, pkg, modifier, compact) {
+        IceMap(Modifier.fillMaxSize(), LocalLocation.current, LocalIce.current.dark, interactive = false)
+    }
+
 /**
- * O app de navegação (Waze/Maps) rodando de verdade dentro deste quadro, numa tela virtual.
- * [compact] usa uma densidade menor para caber mais mapa no quadro pequeno da tela inicial.
+ * Um app (Waze, Spotify...) rodando de verdade dentro deste quadro, numa tela virtual própria ([key]).
+ * [compact] usa uma densidade menor para caber mais conteúdo em quadros pequenos.
+ * [fallback] aparece atrás do guia do Shizuku enquanto ele não está pronto.
  */
 @SuppressLint("ClickableViewAccessibility")
 @Composable
-fun EmbeddedNav(pkg: String, modifier: Modifier, compact: Boolean) {
+fun EmbeddedApp(
+    key: String,
+    pkg: String,
+    modifier: Modifier,
+    compact: Boolean,
+    fallback: @Composable () -> Unit,
+) {
     val st by EmbedClient.status.collectAsState()
     val ctx = LocalContext.current
     val tick = rememberResumeTick()
@@ -56,8 +71,8 @@ fun EmbeddedNav(pkg: String, modifier: Modifier, compact: Boolean) {
 
     if (st != EmbedClient.Status.READY) {
         Box(modifier) {
-            IceMap(Modifier.fillMaxSize(), LocalLocation.current, LocalIce.current.dark, interactive = false)
-            ShizukuSetup(st, Modifier.align(Alignment.Center).padding(2f.u()))
+            fallback()
+            ShizukuSetup(st, key, Modifier.align(Alignment.Center).padding(2f.u()))
         }
         return
     }
@@ -72,16 +87,16 @@ fun EmbeddedNav(pkg: String, modifier: Modifier, compact: Boolean) {
                         override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) {
                             st.setDefaultBufferSize(w, h)
                             val s = Surface(st).also { surface = it }
-                            EmbedClient.attach(s, w, h, dpi, pkg)
+                            EmbedClient.attach(key, s, w, h, dpi, pkg)
                         }
 
                         override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) {
                             st.setDefaultBufferSize(w, h)
-                            surface?.let { EmbedClient.attach(it, w, h, dpi, pkg) }
+                            surface?.let { EmbedClient.attach(key, it, w, h, dpi, pkg) }
                         }
 
                         override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
-                            EmbedClient.detach()
+                            EmbedClient.detach(key)
                             surface?.release()
                             surface = null
                             return true
@@ -90,7 +105,7 @@ fun EmbeddedNav(pkg: String, modifier: Modifier, compact: Boolean) {
                         override fun onSurfaceTextureUpdated(st: SurfaceTexture) {}
                     }
                     setOnTouchListener { _, e ->
-                        EmbedClient.touch(e)
+                        EmbedClient.touch(key, e)
                         true
                     }
                 }
@@ -101,17 +116,18 @@ fun EmbeddedNav(pkg: String, modifier: Modifier, compact: Boolean) {
 
 /** Guia rápido quando o Shizuku ainda não está pronto. */
 @Composable
-private fun ShizukuSetup(st: EmbedClient.Status, modifier: Modifier) {
+private fun ShizukuSetup(st: EmbedClient.Status, key: String, modifier: Modifier) {
+    val isMusic = key == EmbedClient.MUSIC
     val p = LocalIce.current
     val ctx = LocalContext.current
     val app = MyIceApp.instance
     val scope = rememberCoroutineScope()
     val err by EmbedClient.lastError.collectAsState()
     val (title, body) = when (st) {
-        EmbedClient.Status.NOT_INSTALLED -> "Waze aqui dentro" to "Instale o app Shizuku (Play Store). Ele dá ao MyICE permissão para mostrar o Waze neste quadro."
+        EmbedClient.Status.NOT_INSTALLED -> (if (isMusic) "Spotify aqui dentro" else "Waze aqui dentro") to "Instale o app Shizuku (Play Store). Ele dá ao MyICE permissão para mostrar o app neste quadro."
         EmbedClient.Status.NOT_RUNNING -> "Inicie o Shizuku" to "Abra o Shizuku e toque em Iniciar (por Depuração sem fio). Precisa refazer depois de reiniciar o celular."
         EmbedClient.Status.NO_PERMISSION -> "Permita o MyICE no Shizuku" to "Toque em Permitir e confirme no aviso do Shizuku."
-        EmbedClient.Status.CONNECTING -> "Conectando…" to "Iniciando a tela do Waze."
+        EmbedClient.Status.CONNECTING -> "Conectando…" to "Preparando o quadro."
         EmbedClient.Status.ERROR -> "Não deu certo" to (err ?: "Erro ao conectar ao Shizuku.")
         EmbedClient.Status.READY -> "" to ""
     }
@@ -119,7 +135,7 @@ private fun ShizukuSetup(st: EmbedClient.Status, modifier: Modifier) {
         modifier.widthIn(max = 90f.u()).clip(RoundedCornerShape(3f.u())).background(p.s2).padding(3f.u()),
         verticalArrangement = Arrangement.spacedBy(1.6f.u()),
     ) {
-        Eyebrow("Waze embutido", dot = p.acc)
+        Eyebrow(if (isMusic) "Player embutido" else "Waze embutido", dot = p.acc)
         Text(title, fontSize = 4.4f.us(), fontWeight = FontWeight.SemiBold)
         Text(body, fontSize = 3f.us(), color = p.mut)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(1.6f.u())) {
@@ -139,7 +155,9 @@ private fun ShizukuSetup(st: EmbedClient.Status, modifier: Modifier) {
                 EmbedClient.Status.ERROR -> Pill("Tentar de novo", bg = p.acc, fg = p.accFg) { EmbedClient.refresh() }
                 else -> {}
             }
-            Pill("Usar mapa próprio", icon = Icons.Filled.Map) {
+            if (isMusic) Pill("Usar player do MyICE", icon = Icons.Filled.MusicNote) {
+                scope.launch { app.settings.update { it.copy(embedMusic = false) } }
+            } else Pill("Usar mapa próprio", icon = Icons.Filled.Map) {
                 scope.launch { app.settings.update { it.copy(embedNav = false) } }
             }
         }

@@ -35,6 +35,16 @@ import com.myice.data.NowPlaying
 import com.myice.ui.theme.DisplayFont
 import com.myice.ui.theme.LocalIce
 import com.myice.ui.theme.LocalLand
+import com.myice.ui.theme.LocalSettings
+import com.myice.embed.EmbedClient
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Refresh
 import com.myice.ui.theme.u
 import com.myice.ui.theme.us
 
@@ -42,6 +52,11 @@ import com.myice.ui.theme.us
 fun MusicScreen() {
     val np by MediaState.nowPlaying.collectAsState()
     val land = LocalLand.current
+    val s = LocalSettings.current
+    if (s.embedMusic) {
+        EmbeddedMusic(np)
+        return
+    }
     IceCard(Modifier.fillMaxSize()) {
         val n = np
         if (n == null) {
@@ -81,6 +96,38 @@ private fun Details(n: NowPlaying, modifier: Modifier) {
             RoundIconButton(Icons.Filled.SkipNext, "Próxima", 15f.u()) { MediaState.next() }
         }
         Sources(Modifier)
+    }
+}
+
+/** O player (Spotify...) rodando de verdade aqui dentro, com controles do MyICE por cima. */
+@Composable
+private fun EmbeddedMusic(np: NowPlaying?) {
+    val p = LocalIce.current
+    val repo = MyIceApp.instance.apps
+    val all by repo.apps.collectAsState()
+    // Player atual, senão o último usado, senão o Spotify/primeiro instalado.
+    val pkg = np?.pkg ?: MediaState.lastPkg
+        ?: all.firstOrNull { it.pkg == "com.spotify.music" }?.pkg
+        ?: repo.installedMediaApps().firstOrNull()?.pkg
+    IceCard(Modifier.fillMaxSize()) {
+        if (pkg == null) {
+            EmptyPlayer(Modifier.fillMaxSize())
+            return@IceCard
+        }
+        EmbeddedApp(EmbedClient.MUSIC, pkg, Modifier.fillMaxSize(), compact = false) {
+            EmptyPlayer(Modifier.fillMaxSize())
+        }
+        Column(
+            Modifier.align(Alignment.TopEnd).padding(2f.u()),
+            verticalArrangement = Arrangement.spacedBy(1.4f.u()),
+        ) {
+            Box(Modifier.shadow(4.dp, CircleShape).clip(CircleShape).background(p.s2)) {
+                RoundIconButton(Icons.AutoMirrored.Filled.ArrowBack, "Voltar no ${repo.label(pkg)}", 10f.u()) { EmbedClient.back(EmbedClient.MUSIC) }
+            }
+            Box(Modifier.shadow(4.dp, CircleShape).clip(CircleShape).background(p.s2)) {
+                RoundIconButton(Icons.Filled.Refresh, "Recarregar", 10f.u()) { EmbedClient.relaunch(EmbedClient.MUSIC, pkg) }
+            }
+        }
     }
 }
 

@@ -35,7 +35,7 @@ class EmbedService : IEmbedService.Stub {
     private var ctx: Context? = null
     private val thread = HandlerThread("myice-embed").apply { start() }
     private val handler = Handler(thread.looper)
-    private var vd: VirtualDisplay? = null
+    private val displays = HashMap<String, VirtualDisplay>()
 
     /** Shizuku antigo: construtor sem parâmetros. */
     constructor() : super() {
@@ -57,24 +57,24 @@ class EmbedService : IEmbedService.Stub {
 
     // ---------------------------------------------------------------- tela virtual
 
-    override fun createDisplay(surface: Surface?, width: Int, height: Int, dpi: Int): Int = onLooper {
-        val cur = vd
+    override fun createDisplay(key: String, surface: Surface?, width: Int, height: Int, dpi: Int): Int = onLooper {
+        val cur = displays[key]
         if (cur != null) {
             cur.resize(width, height, dpi)
             cur.surface = surface
             return@onLooper cur.display.displayId
         }
         val dm = shellDisplayManager()
-        val d = dm.createVirtualDisplay("MyICE", width, height, dpi, surface, displayFlags())
+        val d = dm.createVirtualDisplay("MyICE-$key", width, height, dpi, surface, displayFlags())
             ?: throw IllegalStateException("createVirtualDisplay retornou null")
-        vd = d
-        Log.i(TAG, "Tela virtual criada: id=${d.display.displayId} ${width}x$height@$dpi")
+        displays[key] = d
+        Log.i(TAG, "Tela virtual '$key' criada: id=${d.display.displayId} ${width}x$height@$dpi")
         d.display.displayId
     }
 
-    override fun setSurface(surface: Surface?, width: Int, height: Int, dpi: Int) {
+    override fun setSurface(key: String, surface: Surface?, width: Int, height: Int, dpi: Int) {
         onLooper {
-            val d = vd ?: return@onLooper
+            val d = displays[key] ?: return@onLooper
             if (surface != null && width > 0 && height > 0) d.resize(width, height, dpi)
             d.surface = surface
         }
@@ -82,8 +82,8 @@ class EmbedService : IEmbedService.Stub {
 
     override fun release() {
         onLooper {
-            vd?.release()
-            vd = null
+            displays.values.forEach { runCatching { it.release() } }
+            displays.clear()
         }
     }
 

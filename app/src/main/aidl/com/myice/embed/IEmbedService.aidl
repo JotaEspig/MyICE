@@ -3,16 +3,19 @@ package com.myice.embed;
 import android.view.MotionEvent;
 import android.view.Surface;
 
-/** Serviço que roda como usuário shell (via Shizuku) e hospeda apps numa tela virtual. */
+/**
+ * Serviço que roda como usuário shell (via Shizuku) e hospeda apps em telas virtuais.
+ * Cada [key] ("nav", "music"...) tem a sua própria tela virtual.
+ */
 interface IEmbedService {
     /** Exigido pelo Shizuku para encerrar o UserService. */
     void destroy() = 16777114;
 
-    /** Cria (ou reaproveita) a tela virtual desenhando em [surface]. Retorna o displayId. */
-    int createDisplay(in Surface surface, int width, int height, int dpi) = 1;
+    /** Cria (ou reaproveita) a tela virtual [key] desenhando em [surface]. Retorna o displayId. */
+    int createDisplay(String key, in Surface surface, int width, int height, int dpi) = 1;
 
-    /** Troca/remove a superfície (null = MyICE em segundo plano; os apps continuam rodando). */
-    void setSurface(in Surface surface, int width, int height, int dpi) = 2;
+    /** Troca/remove a superfície (null = quadro fora da tela; o app continua rodando). */
+    void setSurface(String key, in Surface surface, int width, int height, int dpi) = 2;
 
     /** Abre o componente (pacote/atividade) na tela virtual. Retorna a saída do comando. */
     String launch(String component, int displayId) = 3;
@@ -24,6 +27,6 @@ interface IEmbedService {
 
     oneway void injectKey(int keyCode, int displayId) = 6;
 
-    /** Destrói a tela virtual (os apps nela são fechados). */
+    /** Destrói todas as telas virtuais (os apps nelas são fechados). */
     void release() = 7;
 }
